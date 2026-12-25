@@ -5,7 +5,7 @@
 
   "pageSize": 72,
   "delayMs": 400,
-  "maxPages": 60,
+  "maxPages": 200,
   "defaults": {
     "minDiscount": 60,
     "maxPrice": null
