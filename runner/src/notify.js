@@ -22,8 +22,8 @@ function batchAlertGroups(alerts, section, limit=3800) {
   const groups=[];
   for(const {category,alerts:items} of [...buckets.values()].sort((a,b)=>(a.category.order??Number.MAX_SAFE_INTEGER)-(b.category.order??Number.MAX_SAFE_INTEGER))){
     const header=(part,total)=>`<b>[H&amp;M ${esc(section.label||section.id)} • ${esc(category.label)} • ${items.length} Found${total>1?` (${part}/${total})`:''}]</b>\n\n`;
-    const chunks=[];let chunk=[],length=0;
-    for(const alert of items){const item=message(alert,category,chunk.length+1)+'\n\n';if(chunk.length&&length+item.length>limit){chunks.push(chunk);chunk=[];length=0;}if(item.length>limit-100)throw new Error('H&M alert item exceeds Telegram batch limit');chunk.push(alert);length+=item.length;}
+    const reserve=header(99,99).length;const chunks=[];let chunk=[],length=0;
+    for(const alert of items){const item=message(alert,category,chunk.length+1)+'\n\n';if(chunk.length&&length+item.length>limit-reserve){chunks.push(chunk);chunk=[];length=0;}if(item.length>limit-reserve-2)throw new Error('H&M alert item exceeds Telegram batch limit');chunk.push(alert);length+=item.length;}
     if(chunk.length)chunks.push(chunk);
     chunks.forEach((chunkAlerts,i)=>{const text=header(i+1,chunks.length)+chunkAlerts.map((a,n)=>message(a,category,n+1)).join('\n\n');if(text.length>limit)throw new Error(`H&M batch for ${category.label} exceeds safe Telegram limit`);groups.push({text,alerts:chunkAlerts,category});});
   }
