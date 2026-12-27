@@ -27,6 +27,14 @@ on:
         required: false
         type: string
         default: ''
+      mode:
+        description: "new = only items not alerted yet (default); all = every item at or above the discount, ignoring earlier alerts, with no first-run cap"
+        required: false
+        type: choice
+        options:
+          - new
+          - all
+        default: new
 permissions:
   contents: write
 concurrency:
@@ -67,15 +75,38 @@ jobs:
           node-version: 20
       - name: Validate state file
         run: mkdir -p .state && test -f .state/seen.json || printf '{"version":1,"items":{}}\n' > .state/seen.json
+      - name: Resolve run mode
+        id: mode
+        env:
+          MODE: ${{ inputs.mode }}
+          FORCE_RESEND: ${{ inputs.force_resend }}
+          FIRST_RUN_LIMIT_INPUT: ${{ inputs.first_run_limit }}
+        run: |
+          set -euo pipefail
+          mode="${MODE:-new}"
+          flags=""
+          limit="${FIRST_RUN_LIMIT_INPUT}"
+          if [ "$mode" = "all" ]; then
+            # Everything: send every item at or above the discount, so the
+            # first-run cap has to go with it. --force-resend is the existing
+            # path that ignores saved alert state; 'all' lifts the 20-item cap.
+            flags="--force-resend"
+            limit="all"
+          elif [ "$FORCE_RESEND" = "true" ]; then
+            flags="--force-resend"
+          fi
+          echo "flags=$flags" >> "$GITHUB_OUTPUT"
+          echo "limit=$limit" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode flags=$flags first_run_limit=$limit"
       - name: Run H&M scan
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           STATE_FILE: .state/seen.json
-          FIRST_RUN_LIMIT: ${{ inputs.first_run_limit }}
+          FIRST_RUN_LIMIT: ${{ steps.mode.outputs.limit }}
           SECTIONS: ${{ inputs.sections }}
           FILTER: ${{ inputs.filter }}
-        run: node runner/src/run.js ${{ inputs.dry_run && '--dry-run' || '' }} ${{ inputs.force_resend && '--force-resend' || '' }}
+        run: node runner/src/run.js ${{ inputs.dry_run && '--dry-run' || '' }} ${{ steps.mode.outputs.flags }}
       - name: Persist state branch
         if: ${{ always() && !inputs.dry_run }}
         env:
