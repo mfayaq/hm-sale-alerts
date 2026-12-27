@@ -10,6 +10,7 @@ An unofficial personal tool. It is not affiliated with H&M. It reads the public 
 - `runner/src` fetches the sale listing, applies the thresholds in `runner/config.json`, skips items already alerted, and sends batched Telegram messages with in-stock sizes.
 - Alert state is kept in `seen.json` on a separate `state` branch so unchanged items are not re-sent.
 - Optional back-in-stock alerts are controlled by `restockAlerts` in `runner/config.json`.
+- The workflow takes one optional `filter` input: comma-separated `section:category` pairs (a category key from `runner/config.json`, or `*` for a whole section). Blank runs every category, which is what the schedule always sends. A filtered run only considers the categories it names; thresholds, dedup and message format are unchanged.
 
 ## Setup
 

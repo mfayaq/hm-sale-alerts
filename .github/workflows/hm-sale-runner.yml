@@ -22,6 +22,11 @@ on:
         required: false
         type: string
         default: ''
+      filter:
+        description: "Optional category filter as section:category pairs (men:men_shirts,ladies:*); blank runs every category"
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: write
 concurrency:
@@ -69,6 +74,7 @@ jobs:
           STATE_FILE: .state/seen.json
           FIRST_RUN_LIMIT: ${{ inputs.first_run_limit }}
           SECTIONS: ${{ inputs.sections }}
+          FILTER: ${{ inputs.filter }}
         run: node runner/src/run.js ${{ inputs.dry_run && '--dry-run' || '' }} ${{ inputs.force_resend && '--force-resend' || '' }}
       - name: Persist state branch
         if: ${{ always() && !inputs.dry_run }}
