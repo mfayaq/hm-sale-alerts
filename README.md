@@ -11,6 +11,7 @@ An unofficial personal tool. It is not affiliated with H&M. It reads the public 
 - Alert state is kept in `seen.json` on a separate `state` branch so unchanged items are not re-sent.
 - Optional back-in-stock alerts are controlled by `restockAlerts` in `runner/config.json`.
 - The workflow takes one optional `filter` input: comma-separated `section:category` pairs (a category key from `runner/config.json`, or `*` for a whole section). Blank runs every category, which is what the schedule always sends. A filtered run only considers the categories it names; thresholds, dedup and message format are unchanged.
+- The workflow also takes an optional `mode` input. `new` (the default) sends only items that were never alerted or whose discount went up - exactly what the schedule sends. `all` sends every item at or above the discount, ignoring what was already alerted, and lifts the first-run cap of 20 per section, so a category with 60 matches sends 60. An `all` run records the items it sent as alerted at the discount it showed, so the next normal run alerts only new items, or ones whose discount went up.
 
 ## Setup
 
